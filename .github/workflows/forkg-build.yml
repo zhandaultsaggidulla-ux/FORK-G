@@ -1,0 +1,77 @@
+name: FORK G Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: forkg-android-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build FORK G APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+
+    steps:
+      - name: Checkout FORK G
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be
+        with:
+          tool-cache: false
+          android: false
+
+      - name: Setup Java
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Android NDK
+        uses: nttld/setup-ndk@6a7e9c5494a25c4842ca1011f710300132eacd94
+        with:
+          ndk-version: r27c
+          link-to-sdk: true
+
+      - name: Install native build tools
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'ndk;27.2.12479018'
+          sudo apt update
+          sudo apt -y install ninja-build meson nasm gperf pkg-config unzip
+          for crate in TMessagesProj/jni/{rust-bundle,wallet-engine,twidget/rust,twidget/client}; do
+            (cd "$crate" && rustup show active-toolchain && rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android)
+          done
+
+      - name: Assemble FORK G APK
+        env:
+          APP_ID: ${{ secrets.APP_ID }}
+          APP_HASH: ${{ secrets.APP_HASH }}
+          USER_ID_OWNER: ${{ secrets.USER_ID_OWNER }}
+          UPDATE_CHANNEL_USERNAME: ${{ secrets.UPDATE_CHANNEL_USERNAME }}
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          LASTFM_API_SECRET: ${{ secrets.LASTFM_API_SECRET }}
+        run: |
+          {
+            printf '\nDUMMY_CONST=0\norg.gradle.workers.max=1\n'
+            printf 'USER_REPO=%s\nCHECK_UPDATES=1\n' "$GITHUB_REPOSITORY"
+            printf 'APP_ID=%s\nAPP_HASH=%s\n' "${APP_ID:-0}" "${APP_HASH:-0}"
+            printf 'USER_ID_OWNER=%s\nUPDATE_CHANNEL_USERNAME=%s\n' "$USER_ID_OWNER" "$UPDATE_CHANNEL_USERNAME"
+            printf 'LASTFM_API_KEY=%s\nLASTFM_API_SECRET=%s\n' "$LASTFM_API_KEY" "$LASTFM_API_SECRET"
+          } >> gradle.properties
+          ./gradlew --no-daemon :TMessagesProj_App:assembleAfatRelease -PunsignedCiRelease=true
+
+      - name: Upload FORK G APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: forkg-unsigned-apk
+          path: TMessagesProj_App/build/outputs/apk/afat/release/app.apk
+          if-no-files-found: error
+          retention-days: 7
