@@ -62,14 +62,14 @@ public class ForkGStarsActivity extends BaseFragment {
         TextView subtitle = new TextView(context);
         subtitle.setText("Твой виртуальный кошелёк");
         subtitle.setTextSize(16);
-        subtitle.setTextColor(Theme.getColor(Theme.key_windowTextBlack));
+        subtitle.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
         subtitle.setGravity(Gravity.CENTER);
         subtitle.setPadding(0, AndroidUtilities.dp(12), 0, AndroidUtilities.dp(32));
 
         TextView status = new TextView(context);
         status.setText("Подключение к серверу ещё не настроено.");
         status.setTextSize(14);
-        status.setTextColor(Theme.getColor(Theme.key_windowTextGray));
+        status.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
         status.setGravity(Gravity.CENTER);
 
         TextView info = new TextView(context);
@@ -82,7 +82,7 @@ public class ForkGStarsActivity extends BaseFragment {
             "Вход будет выполняться через подтверждение Telegram."
         );
         info.setTextSize(15);
-        info.setTextColor(Theme.getColor(Theme.key_windowTextBlack));
+        info.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
         info.setGravity(Gravity.CENTER);
         info.setPadding(0, AndroidUtilities.dp(28), 0, 0);
 
